@@ -196,6 +196,23 @@ QString Backend::findSource(const QString &loopPath, const QVariantMap &info) co
     return {};
 }
 
+QVariantList Backend::loopsFrom(const QUrl &file) const
+{
+    const QString src = QFileInfo(file.isLocalFile() ? file.toLocalFile() : file.toString()).canonicalFilePath();
+    QVariantList found;
+    if (src.isEmpty())
+        return found;
+    for (const QVariant &item : std::as_const(m_videos)) {
+        const QVariantMap v = item.toMap();
+        const QString source = v.value(u"source"_s).toString();
+        if (!source.isEmpty() && QFileInfo(source).canonicalFilePath() == src)
+            found.append(QVariantMap{{u"path"_s, v.value(u"path"_s)},
+                                     {u"name"_s, QFileInfo(v.value(u"path"_s).toString()).fileName()},
+                                     {u"loop"_s, v.value(u"loop"_s)}});
+    }
+    return found;
+}
+
 void Backend::reloop(const QString &path, double crossfade)
 {
     if (m_busy || QFileInfo(path).absolutePath() != QDir(libraryDir()).absolutePath())

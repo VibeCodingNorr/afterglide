@@ -88,7 +88,8 @@ Anmeldebildschirm entfernt. Deine Videos bleiben in beiden Fällen erhalten.
    sehen.
 2. **Importieren:** In Afterglide unter *Videos* die Art der Schleife wählen (*Überblenden* mit 2 bis
    8 Sekunden oder *Pendel*) und auf *Video importieren …* klicken. Die fertige Schleife landet in
-   `~/Videos/afterglide`.
+   `~/Videos/afterglide`. Ist der Clip schon in der Bibliothek, fragt die App, ob sie die vorhandene
+   Schleife ersetzen oder eine zusätzliche anlegen soll.
 3. **Ändern:** Passt die Art nicht zum Motiv, klickst du auf der Video-Karte auf *Schleife ändern …*.
    Die App erzeugt die Schleife aus dem Original-Clip neu und ersetzt die Datei. Dafür muss das
    Original noch vorhanden sein: Die App merkt es sich beim Import, bei älteren Schleifen sucht sie

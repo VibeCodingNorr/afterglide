@@ -48,7 +48,71 @@ ApplicationWindow {
         id: importDialog
         title: "Video importieren"
         nameFilters: ["Videos (*.mp4 *.webm *.mkv *.mov)"]
-        onAccepted: backend.importVideo(selectedFile, videosPage.crossfade)
+        onAccepted: win.startImport(selectedFile)
+    }
+
+    function loopLabel(l) {
+        return l === "pendel" ? "Pendel" : l ? "Überblenden " + l + " s" : "Art unbekannt"
+    }
+
+    // Before importing, look whether this clip is already in the library.
+    function startImport(file) {
+        const existing = backend.loopsFrom(file)
+        if (existing.length === 0)
+            return backend.importVideo(file, videosPage.crossfade)
+        const wanted = videosPage.crossfade > 0 ? String(videosPage.crossfade) : "pendel"
+        for (const e of existing) {
+            if (e.loop === wanted)
+                return toast.show("Diese Schleife gibt es schon: " + e.name, false)
+        }
+        duplicateDialog.file = file
+        duplicateDialog.existing = existing[0]
+        duplicateDialog.open()
+    }
+
+    Popup {
+        id: duplicateDialog
+        property url file
+        property var existing: ({})
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: 460
+        padding: 22
+        modal: true
+        background: Rectangle { color: Theme.card; radius: Theme.radius; border.color: Theme.border }
+        contentItem: ColumnLayout {
+            spacing: 12
+            Text {
+                Layout.fillWidth: true
+                text: "„" + win.videoName(String(duplicateDialog.file)) + "“ ist schon in der Bibliothek"
+                color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                text: "als " + (duplicateDialog.existing.name || "") + " (" + win.loopLabel(duplicateDialog.existing.loop) + "). "
+                      + "Du hast " + win.loopLabel(videosPage.crossfade > 0 ? String(videosPage.crossfade) : "pendel") + " gewählt."
+                color: Theme.textDim; font.pixelSize: 13; wrapMode: Text.WordWrap
+            }
+            Text {
+                Layout.fillWidth: true
+                text: "Ersetzen erzeugt die vorhandene Schleife in der neuen Art. Zusätzlich anlegen behält beide."
+                color: Theme.textFaint; font.pixelSize: 12; wrapMode: Text.WordWrap
+            }
+            RowLayout {
+                Layout.topMargin: 6
+                spacing: 8
+                Item { Layout.fillWidth: true }
+                PillButton { text: "Abbrechen"; onClicked: duplicateDialog.close() }
+                PillButton {
+                    text: "Zusätzlich anlegen"
+                    onClicked: { duplicateDialog.close(); backend.importVideo(duplicateDialog.file, videosPage.crossfade) }
+                }
+                PillButton {
+                    text: "Ersetzen"; style: "primary"
+                    onClicked: { duplicateDialog.close(); backend.reloop(duplicateDialog.existing.path, videosPage.crossfade) }
+                }
+            }
+        }
     }
 
     RowLayout {

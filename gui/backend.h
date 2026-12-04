@@ -44,6 +44,8 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void importVideo(const QUrl &file, double crossfade);
     Q_INVOKABLE void cancelImport();
+    // Loops in the library made from this clip: [{path, name, loop}], empty if none.
+    Q_INVOKABLE QVariantList loopsFrom(const QUrl &file) const;
     // Makes the loop `path` again from its original clip, as crossfade or pendulum (crossfade <= 0).
     Q_INVOKABLE void reloop(const QString &path, double crossfade);
     Q_INVOKABLE void deleteVideo(const QString &path);

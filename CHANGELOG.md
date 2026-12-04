@@ -14,6 +14,9 @@ Versionsnummer. Sie steht in `package/metadata.json`, die App übernimmt sie bei
 - **Schleife ändern** auf jeder Video-Karte: erzeugt eine vorhandene Schleife aus ihrem Original neu,
   als Überblendung oder Pendel, und ersetzt die Datei. Läuft das Video auf dem Desktop, lädt Plasma
   die neue Version sofort. Auf der Kommandozeile: `afterglide --reloop <schleife> <art>`.
+- **Doppelte Importe werden erkannt.** Gibt es aus einem Clip schon eine Schleife in derselben Art,
+  meldet die App das nur. In einer anderen Art fragt sie, ob sie die vorhandene Schleife ersetzen
+  oder eine zusätzliche anlegen soll.
 - Die Video-Karten zeigen die Art der Schleife. Neue Schleifen merken sich ihr Original und ihre Art
   im Video selbst; bei älteren wird beides aus Dateiname und Länge erschlossen.
 
