@@ -295,7 +295,7 @@ ApplicationWindow {
                         Layout.leftMargin: 28
                         Layout.rightMargin: 28
                         title: "Videos"
-                        subtitle: "Importierte Clips werden zu einer nahtlosen Schleife: Das Ende blendet weich in den Anfang über, der Ton fällt weg und die Größe passt zu deinem Bildschirm."
+                        subtitle: "Importierte Clips werden zu einer nahtlosen Schleife. Der Ton fällt weg und die Größe passt zu deinem Bildschirm."
                     }
 
                     // Import
@@ -313,7 +313,7 @@ ApplicationWindow {
                             RowLayout {
                                 visible: !backend.busy
                                 spacing: 8
-                                Text { text: "Überblendung"; color: Theme.textDim; font.pixelSize: 13; Layout.rightMargin: 8 }
+                                Text { text: "Überblenden"; color: Theme.textDim; font.pixelSize: 13; Layout.rightMargin: 4 }
                                 Repeater {
                                     model: [2, 3, 5, 8]
                                     PillButton {
@@ -322,6 +322,12 @@ ApplicationWindow {
                                         style: videosPage.crossfade === modelData ? "primary" : "pill"
                                         onClicked: videosPage.crossfade = modelData
                                     }
+                                }
+                                Text { text: "oder"; color: Theme.textDim; font.pixelSize: 13; Layout.leftMargin: 4; Layout.rightMargin: 4 }
+                                PillButton {
+                                    text: "Pendel"
+                                    style: videosPage.crossfade === 0 ? "primary" : "pill"
+                                    onClicked: videosPage.crossfade = 0
                                 }
                                 Item { Layout.fillWidth: true }
                                 PillButton { text: "Ordner öffnen"; onClicked: backend.openLibraryFolder() }
@@ -356,7 +362,9 @@ ApplicationWindow {
                             }
                             Text {
                                 Layout.fillWidth: true
-                                text: "Tipp: Clips mit fester Kamera ergeben unsichtbare Schleifen. Bewegt sich die Kamera, sind während der Überblendung kurz zwei Bilder übereinander zu sehen."
+                                text: videosPage.crossfade > 0
+                                      ? "Überblenden: Das Ende blendet weich in den Anfang über. Gut für Wasser, Schnee und Regen. Sehen Anfang und Ende sehr verschieden aus, etwa bei Wolken oder Rauch, sind kurz zwei Bilder übereinander zu sehen. Dann besser Pendel nehmen."
+                                      : "Pendel: Der Clip läuft vorwärts und dann rückwärts zurück. Es gibt nie zwei Bilder übereinander, dafür bewegt sich in der zweiten Hälfte alles rückwärts. Gut für Wolken, Rauch und Nebel, weniger für Brandung oder fallenden Schnee."
                                 color: Theme.textFaint; font.pixelSize: 12; wrapMode: Text.WordWrap
                             }
                         }

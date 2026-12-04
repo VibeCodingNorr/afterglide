@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "backend.h"
 
+#include <cmath>
+
 #include <KConfig>
 #include <KConfigGroup>
 
@@ -167,8 +169,10 @@ void Backend::openLibraryFolder()
     QDesktopServices::openUrl(QUrl::fromLocalFile(libraryDir()));
 }
 
-// Turns a clip into a seamless loop: the last `crossfade` seconds fade into the
-// beginning, scaled to the largest screen, without sound.
+// Turns a clip into a seamless loop, scaled to the largest screen, without sound.
+// crossfade > 0: the last `crossfade` seconds fade into the beginning.
+// crossfade <= 0: pendulum, the clip plays forwards and then backwards. Never
+// shows two pictures at once, good for clips whose start and end differ a lot.
 void Backend::importVideo(const QUrl &file, double crossfade)
 {
     if (m_busy)
@@ -181,7 +185,8 @@ void Backend::importVideo(const QUrl &file, double crossfade)
         Q_EMIT message(u"Die Datei lässt sich nicht als Video lesen."_s, true);
         return;
     }
-    if (duration < crossfade * 3) {
+    const bool pendulum = crossfade <= 0;
+    if (pendulum ? duration < 1 : duration < crossfade * 3) {
         Q_EMIT message(u"Das Video ist zu kurz für diese Überblendung."_s, true);
         return;
     }
@@ -191,61 +196,146 @@ void Backend::importVideo(const QUrl &file, double crossfade)
         maxHeight = std::max(maxHeight, int(s->geometry().height() * s->devicePixelRatio()));
     const int height = std::min(srcHeight, maxHeight > 0 ? maxHeight : srcHeight) & ~1;
 
-    QString base = QFileInfo(src).completeBaseName() + u"-loop"_s;
+    QString base = QFileInfo(src).completeBaseName() + (pendulum ? u"-pendel"_s : u"-loop"_s);
     QString out = libraryDir() + u'/' + base + u".mp4"_s;
     for (int i = 2; QFile::exists(out); ++i)
         out = libraryDir() + u'/' + base + u'-' + QString::number(i) + u".mp4"_s;
     m_importFinal = out;
     m_importPart = out.chopped(4) + u".part.mp4"_s;
-    m_importDuration = duration - crossfade;
-
-    const QString c = QString::number(crossfade, 'f', 3);
-    const QString offset = QString::number(duration - 2 * crossfade, 'f', 3);
     QString fps = info.value(u"fps"_s).toString();
     if (fps.isEmpty() || fps == u"0/0"_s)
         fps = u"30"_s;
-    const QString filter =
-        u"[0:v]scale=-2:%1:flags=lanczos,fps=%2,split[a][b];"
-        "[a]trim=start=%3,setpts=PTS-STARTPTS[main];"
-        "[b]trim=end=%3,setpts=PTS-STARTPTS[head];"
-        "[main][head]xfade=transition=fade:duration=%3:offset=%4,format=yuv420p[v]"_s.arg(height).arg(fps, c, offset);
+    const QString prep = u"scale=-2:%1:flags=lanczos,fps=%2"_s.arg(height).arg(fps);
+    const QStringList head{u"-hide_banner"_s, u"-loglevel"_s, u"error"_s, u"-nostats"_s, u"-progress"_s, u"pipe:1"_s, u"-y"_s};
+    const QStringList encode{u"-map"_s, u"[v]"_s, u"-an"_s, u"-c:v"_s, u"libx264"_s, u"-preset"_s, u"medium"_s,
+                             u"-crf"_s, u"19"_s, u"-g"_s, u"30"_s, u"-movflags"_s, u"+faststart"_s, m_importPart};
+    m_importSteps.clear();
 
+    if (pendulum) {
+        // Forwards f0..fN-1, then backwards fN-2..f1, so neither the turn nor the
+        // wrap to the start repeats a picture. "reverse" keeps its whole input in
+        // memory, so the backwards part is made in 2-second pieces, one ffmpeg run
+        // each, into a temporary folder; a last run joins everything.
+        m_importTemp = std::make_unique<QTemporaryDir>();
+        if (!m_importTemp->isValid()) {
+            Q_EMIT message(u"Kein Platz für Zwischendateien."_s, true);
+            return;
+        }
+        // Pieces are cut on whole frames: in the original timestamps (-copyts),
+        // half a frame away from each boundary, so no frame is lost or doubled.
+        const QStringList rate = fps.split(u'/');
+        const double fpsValue = rate.size() == 2 && rate.at(1).toDouble() > 0
+                                    ? rate.at(0).toDouble() / rate.at(1).toDouble()
+                                    : fps.toDouble();
+        if (fpsValue <= 0) {
+            Q_EMIT message(u"Die Bildrate des Videos ist unbekannt."_s, true);
+            return;
+        }
+        const int perPiece = std::max(1, int(std::lround(2.0 * fpsValue)));
+        const int frames = int(std::lround(duration * fpsValue));
+        const int pieces = std::max(1, (frames + perPiece - 1) / perPiece);
+        const auto at = [fpsValue](double frame) { return QString::number(frame / fpsValue, 'f', 6); };
+        QString list;
+        for (int k = pieces - 1; k >= 0; --k) {
+            // k == 0 starts after f0: the loop starts there.
+            // Trim before "fps": that filter renumbers frames and would shift the cut.
+            QString f = u"trim=start=%1"_s.arg(at(k * perPiece + (k == 0 ? 0.5 : -0.5)));
+            if (k < pieces - 1)
+                f += u":end=%1"_s.arg(at((k + 1) * perPiece - 0.5));
+            f += u","_s + prep + u",setpts=PTS-STARTPTS,reverse"_s;
+            if (k == pieces - 1)
+                f += u",trim=start_frame=1,setpts=PTS-STARTPTS"_s; // drop fN-1: the turning point
+            const QString part = m_importTemp->filePath(u"r%1.mkv"_s.arg(k));
+            m_importSteps.append({head + QStringList{u"-copyts"_s, u"-ss"_s, at(std::max(0.0, k * perPiece - fpsValue)),
+                                                     u"-i"_s, src, u"-vf"_s, f, u"-an"_s, u"-c:v"_s, u"libx264"_s,
+                                                     u"-preset"_s, u"veryfast"_s, u"-crf"_s, u"12"_s, part},
+                                  perPiece / fpsValue});
+            list += u"file '%1'\n"_s.arg(part);
+        }
+        const QString listFile = m_importTemp->filePath(u"list.txt"_s);
+        QFile lf(listFile);
+        if (!lf.open(QIODevice::WriteOnly) || lf.write(list.toUtf8()) < 0) {
+            Q_EMIT message(u"Kein Platz für Zwischendateien."_s, true);
+            return;
+        }
+        lf.close();
+        m_importSteps.append({head + QStringList{u"-i"_s, src, u"-f"_s, u"concat"_s, u"-safe"_s, u"0"_s, u"-i"_s, listFile,
+                                                 u"-filter_complex"_s,
+                                                 u"[0:v]%1,setpts=PTS-STARTPTS[f];[1:v]setpts=PTS-STARTPTS[r];"
+                                                 "[f][r]concat=n=2:v=1:a=0,format=yuv420p[v]"_s.arg(prep)}
+                                  + encode,
+                              2 * duration});
+    } else {
+        const QString c = QString::number(crossfade, 'f', 3);
+        const QString offset = QString::number(duration - 2 * crossfade, 'f', 3);
+        const QString filter = u"[0:v]%1,split[a][b];"
+                               "[a]trim=start=%2,setpts=PTS-STARTPTS[main];"
+                               "[b]trim=end=%2,setpts=PTS-STARTPTS[head];"
+                               "[main][head]xfade=transition=fade:duration=%2:offset=%3,format=yuv420p[v]"_s
+                                   .arg(prep, c, offset);
+        m_importSteps.append({head + QStringList{u"-i"_s, src, u"-filter_complex"_s, filter} + encode,
+                              duration - crossfade});
+    }
+
+    m_importStep = 0;
+    m_importDone = 0;
+    m_importTotal = 0;
+    for (const ImportStep &step : std::as_const(m_importSteps))
+        m_importTotal += step.seconds;
+    m_importCancelled = false;
+    setBusy(true, u"Erstelle nahtlose Schleife aus „%1“ …"_s.arg(QFileInfo(src).fileName()), 0);
+    runImportStep();
+}
+
+void Backend::runImportStep()
+{
+    const ImportStep step = m_importSteps.at(m_importStep);
     auto *p = new QProcess(this);
     m_import = p;
     p->setProgram(u"ffmpeg"_s);
-    p->setArguments({u"-hide_banner"_s, u"-loglevel"_s, u"error"_s, u"-nostats"_s, u"-progress"_s, u"pipe:1"_s,
-                     u"-y"_s, u"-i"_s, src, u"-filter_complex"_s, filter, u"-map"_s, u"[v]"_s, u"-an"_s,
-                     u"-c:v"_s, u"libx264"_s, u"-preset"_s, u"medium"_s, u"-crf"_s, u"19"_s, u"-g"_s, u"30"_s,
-                     u"-movflags"_s, u"+faststart"_s, m_importPart});
+    p->setArguments(step.args);
     connect(p, &QProcess::readyReadStandardOutput, this, [this, p] {
         while (p->canReadLine()) {
             const QByteArray line = p->readLine().trimmed();
-            if (line.startsWith("out_time_us=") && m_importDuration > 0) {
-                const double t = line.mid(12).toDouble() / 1e6;
-                setBusy(true, m_busyText, std::clamp(t / m_importDuration, 0.0, 1.0));
+            if (line.startsWith("out_time_us=") && m_importTotal > 0) {
+                const double t = std::max(0.0, line.mid(12).toDouble() / 1e6);
+                setBusy(true, m_busyText, std::clamp((m_importDone + t) / m_importTotal, 0.0, 1.0));
             }
         }
     });
-    connect(p, &QProcess::finished, this, [this, p](int code, QProcess::ExitStatus status) {
-        const bool ok = status == QProcess::NormalExit && code == 0;
-        if (ok && QFile::rename(m_importPart, m_importFinal)) {
-            Q_EMIT message(u"Schleife fertig: %1"_s.arg(QFileInfo(m_importFinal).fileName()), false);
-        } else {
-            QFile::remove(m_importPart);
-            if (status == QProcess::NormalExit)
-                Q_EMIT message(u"Import fehlgeschlagen: %1"_s.arg(QString::fromUtf8(p->readAllStandardError()).trimmed().left(200)), true);
-        }
+    connect(p, &QProcess::finished, this, [this, p, seconds = step.seconds](int code, QProcess::ExitStatus status) {
         p->deleteLater();
-        setBusy(false);
-        scanVideos();
+        if (m_importCancelled)
+            return finishImport(false, {});
+        if (status != QProcess::NormalExit || code != 0)
+            return finishImport(false, QString::fromUtf8(p->readAllStandardError()).trimmed().left(200));
+        m_importDone += seconds;
+        if (++m_importStep < m_importSteps.size())
+            return runImportStep();
+        finishImport(true, {});
     });
-    setBusy(true, u"Erstelle nahtlose Schleife aus „%1“ …"_s.arg(QFileInfo(src).fileName()), 0);
     p->start();
+}
+
+void Backend::finishImport(bool ok, const QString &error)
+{
+    if (ok && QFile::rename(m_importPart, m_importFinal)) {
+        Q_EMIT message(u"Schleife fertig: %1"_s.arg(QFileInfo(m_importFinal).fileName()), false);
+    } else {
+        QFile::remove(m_importPart);
+        if (!m_importCancelled)
+            Q_EMIT message(u"Import fehlgeschlagen: %1"_s.arg(error), true);
+    }
+    m_importSteps.clear();
+    m_importTemp.reset();
+    setBusy(false);
+    scanVideos();
 }
 
 void Backend::cancelImport()
 {
     if (m_import) {
+        m_importCancelled = true;
         m_import->kill();
         Q_EMIT message(u"Import abgebrochen."_s, false);
     }

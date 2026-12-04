@@ -25,8 +25,11 @@ heruntergeladenen Clips nahtlose Schleifen und stellt alles mit wenigen Klicks e
     Strom.
   - Keine Zeitlupe: Das Video läuft immer in normalem Tempo. Darüber blendet ein festgehaltenes Bild
     ein, erst danach hält die Wiedergabe an.
-- **Nahtlose Schleifen:** Die App überblendet das Ende eines Clips in seinen Anfang, entfernt den Ton
-  und rechnet das Video auf die Auflösung deines Bildschirms herunter.
+- **Nahtlose Schleifen** auf zwei Arten, ohne Ton und passend zur Auflösung deines Bildschirms:
+  - **Überblenden:** Das Ende blendet weich in den Anfang über. Gut für Wasser, Schnee und Regen.
+  - **Pendel:** Der Clip läuft vorwärts und dann rückwärts zurück. Es sind nie zwei Bilder
+    übereinander zu sehen. Gut für Wolken, Rauch und Nebel, deren Anfang und Ende sehr verschieden
+    aussehen.
 - **Live-Wasser:** Ein Shader mit Wellen, Lichtmustern am Grund und Sonnenreflexen. Es braucht kein
   Video und hat keine sichtbare Schleife. Farben und Wellengröße sind einstellbar, vier Vorlagen sind
   dabei.
@@ -83,8 +86,9 @@ Anmeldebildschirm entfernt. Deine Videos bleiben in beiden Fällen erhalten.
    [Pexels](https://www.pexels.com/videos/). Clips mit **fester Kamera** ergeben unsichtbare
    Schleifen. Bewegt sich die Kamera, sind während der Überblendung kurz zwei Bilder übereinander zu
    sehen.
-2. **Importieren:** In Afterglide auf *Videos → Video importieren …* klicken und die Länge der
-   Überblendung wählen (2 bis 8 Sekunden). Die fertige Schleife landet in `~/Videos/afterglide`.
+2. **Importieren:** In Afterglide unter *Videos* die Art der Schleife wählen (*Überblenden* mit 2 bis
+   8 Sekunden oder *Pendel*) und auf *Video importieren …* klicken. Die fertige Schleife landet in
+   `~/Videos/afterglide`.
 3. **Anwenden:** Unter *Übersicht* für Desktop und Sperrbildschirm die Quelle wählen und
    *Anwenden* klicken. *Aus* stellt deinen vorherigen Hintergrund wieder her.
 4. **Testen:** *Sperrbildschirm testen* öffnet eine Vorschau, die dich nicht wirklich aussperrt.
@@ -92,7 +96,8 @@ Anmeldebildschirm entfernt. Deine Videos bleiben in beiden Fällen erhalten.
 Import ohne Fenster, zum Beispiel für Skripte:
 
 ```sh
-afterglide --import ~/Downloads/clip.mp4 3   # 3 Sekunden Überblendung
+afterglide --import ~/Downloads/clip.mp4 3        # 3 Sekunden Überblendung
+afterglide --import ~/Downloads/clip.mp4 pendel   # vorwärts und rückwärts
 ```
 
 ### Anmeldebildschirm
@@ -126,7 +131,9 @@ Sperrbildschirm geht es genauso unter *Systemeinstellungen → Sperrbildschirm*.
   sich einen gemeinsamen Zustand, deshalb halten alle Bildschirme zusammen an.
 - **App** (`gui/`): C++ und Qt Quick. Den Desktop stellt sie über Plasmas Skript-Schnittstelle
   (`org.kde.PlasmaShell.evaluateScript`) ein, den Sperrbildschirm über `kscreenlockerrc`. Schleifen
-  erzeugt sie mit `ffmpeg` (Filter `xfade`).
+  erzeugt sie mit `ffmpeg`: Überblenden mit dem Filter `xfade`, Pendel mit `reverse`. Weil `reverse`
+  den ganzen Clip im Arbeitsspeicher hält, entsteht der Rückwärts-Teil in 2-Sekunden-Stücken, die auf
+  ganze Bilder geschnitten sind.
 
 Eine Vorschau des Live-Wassers im Browser entsteht mit `./build.sh` als `preview.html`.
 

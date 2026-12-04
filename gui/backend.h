@@ -6,7 +6,10 @@
 #include <QPointer>
 #include <QProcess>
 #include <QUrl>
+#include <QTemporaryDir>
 #include <QVariantMap>
+
+#include <memory>
 
 // Talks to Plasma (desktop wallpaper via D-Bus, lock screen via kscreenlockerrc),
 // manages the video library and turns downloaded clips into seamless loops.
@@ -68,6 +71,14 @@ private:
     void writeDesktop(int mode, const QString &video, const QVariantMap &values);
     void writeLock(int mode, const QString &video, const QVariantMap &values);
     void setBusy(bool busy, const QString &text = {}, double progress = 0);
+    void runImportStep();
+    void finishImport(bool ok, const QString &error);
+
+    // One ffmpeg run of an import; an import is one or more runs in a row.
+    struct ImportStep {
+        QStringList args;
+        double seconds; // length of its output, for the progress bar
+    };
 
     QVariantList m_videos;
     QVariantMap m_desktop, m_lock, m_settings, m_plugin;
@@ -78,5 +89,9 @@ private:
     QString m_busyText;
     QPointer<QProcess> m_import;
     QString m_importPart, m_importFinal;
-    double m_importDuration = 0;
+    QList<ImportStep> m_importSteps;
+    qsizetype m_importStep = 0;
+    double m_importDone = 0, m_importTotal = 0;
+    std::unique_ptr<QTemporaryDir> m_importTemp;
+    bool m_importCancelled = false;
 };

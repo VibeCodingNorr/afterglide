@@ -31,9 +31,10 @@ int main(int argc, char *argv[])
 
     Backend backend;
 
-    // --import <datei> [überblendung]: Schleife ohne Fenster erstellen
+    // --import <datei> [überblendung in s | pendel]: Schleife ohne Fenster erstellen
     if (const qsizetype i = args.indexOf(QStringLiteral("--import")); i >= 0 && i + 1 < args.size()) {
-        const double crossfade = i + 2 < args.size() ? args.at(i + 2).toDouble() : 3.0;
+        const QString how = i + 2 < args.size() ? args.at(i + 2) : QStringLiteral("3");
+        const double crossfade = how == QLatin1String("pendel") || how == QLatin1String("pendulum") ? 0.0 : how.toDouble();
         int result = 1;
         QObject::connect(&backend, &Backend::message, &app, [&result](const QString &text, bool error) {
             qInfo("%s", qPrintable(text));

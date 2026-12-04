@@ -3,6 +3,15 @@
 Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Plasma-Plugins
 (`package/metadata.json`).
 
+## [Unveröffentlicht]
+
+### Hinzugefügt
+- **Pendel-Schleife beim Import.** Der Clip läuft vorwärts und dann rückwärts zurück, ohne
+  Überblendung. Damit gibt es keine Geisterbilder bei Clips, deren Anfang und Ende sehr verschieden
+  aussehen, etwa ziehende Wolken oder Rauch. In der App als Wahl *Pendel* neben den
+  Überblendungs-Längen, auf der Kommandozeile mit `afterglide --import <datei> pendel`.
+- Der Hinweis unter dem Import erklärt, welche Art zu welchem Motiv passt.
+
 ## [1.4] – 2026-12-04
 
 ### Geändert
@@ -35,5 +44,6 @@ Erste Veröffentlichung auf GitHub.
 - `afterglide --import` zum Erzeugen von Schleifen ohne Fenster.
 - `install-login.sh` richtet den Plasma Login Manager ein.
 
-[1.4]: https://github.com/VibeCodingNorr/afterglide/compare/7541db7...main
+[Unveröffentlicht]: https://github.com/VibeCodingNorr/afterglide/compare/f1195ca...main
+[1.4]: https://github.com/VibeCodingNorr/afterglide/compare/7541db7...f1195ca
 [1.3]: https://github.com/VibeCodingNorr/afterglide/commit/7541db7
