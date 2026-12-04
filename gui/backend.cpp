@@ -659,13 +659,14 @@ void Backend::setupLogin(const QString &video)
     if (!video.isEmpty())
         args << video;
     auto *p = new QProcess(this);
-    connect(p, &QProcess::finished, this, [this, p](int code) {
+    connect(p, &QProcess::finished, this, [this, p, withVideo = !video.isEmpty()](int code) {
         p->deleteLater();
         setBusy(false);
         readState();
         if (code == 0) {
-            Q_EMIT message(u"Bereit. Jetzt in den Systemeinstellungen auswählen."_s, false);
-            openLoginSettings();
+            Q_EMIT message(withVideo ? u"Anmeldebildschirm eingerichtet. Zu sehen ab dem nächsten Abmelden."_s
+                                     : u"Plugin für den Anmeldebildschirm aktualisiert."_s,
+                           false);
         } else if (code != 126) { // 126 = Passwortabfrage abgebrochen
             Q_EMIT message(u"Einrichtung fehlgeschlagen (Code %1)"_s.arg(code), true);
         }

@@ -16,6 +16,16 @@ rm -rf "$HOME/.local/share/afterglide" "$HOME/.cache/afterglide"
 update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 
 if [[ "${1:-}" == "--system" ]]; then
-  pkexec sh -c "kpackagetool6 -g -t Plasma/Wallpaper -r $PLUGIN_ID 2>/dev/null; rm -rf /usr/share/wallpapers/afterglide"
+  # Anmeldebildschirm: vorherige Einstellung wiederherstellen, sonst unsere Einträge löschen.
+  pkexec sh -c "kpackagetool6 -g -t Plasma/Wallpaper -r $PLUGIN_ID 2>/dev/null
+    rm -rf /usr/share/wallpapers/afterglide
+    C=/etc/plasmalogin.conf
+    if [ -f \$C.afterglide-backup ]; then mv \$C.afterglide-backup \$C
+    elif [ -f \$C ]; then
+      kwriteconfig6 --file \$C --group Greeter --key WallpaperPluginId --delete
+      for k in Mode VideoFile Speed StillAfterStart PromptSlowdown; do
+        kwriteconfig6 --file \$C --group Greeter --group Wallpaper --group $PLUGIN_ID --group General --key \$k --delete
+      done
+    fi"
 fi
 echo "Afterglide entfernt. Videos in ~/Videos/afterglide wurden behalten."

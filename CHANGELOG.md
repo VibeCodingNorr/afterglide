@@ -21,6 +21,10 @@ Versionsnummer. Sie steht in `package/metadata.json`, die App übernimmt sie bei
   im Video selbst; bei älteren wird beides aus Dateiname und Länge erschlossen.
 
 ### Geändert
+- **Anmeldebildschirm wird jetzt wirklich umgestellt.** Die Systemeinstellungen bieten nur eine feste
+  Liste von Hintergründen an, Afterglide ließ sich dort nie auswählen. `install-login.sh` schreibt die
+  Einstellung deshalb selbst nach `/etc/plasmalogin.conf` und sichert die vorherige Datei.
+  `uninstall.sh --system` stellt sie wieder her.
 - Die App zeigt ihre Version richtig an. Bisher stand dort immer „1.0“; jetzt übernimmt sie die
   gemeinsame Version aus `package/metadata.json`.
 - **Sperrbildschirm hält sofort an.** Beim Passwort-Dialog bleibt das Bild direkt stehen statt in

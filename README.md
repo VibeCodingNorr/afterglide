@@ -109,10 +109,15 @@ afterglide --reloop ~/Videos/afterglide/clip-loop.mp4 pendel   # vorhandene Schl
 ### Anmeldebildschirm
 
 Der Plasma Login Manager läuft als eigener Systembenutzer und sieht weder Plugins noch Videos aus
-deinem Benutzerordner. *Einrichten …* auf der Übersicht installiert deshalb das Plugin systemweit und
-kopiert das gewählte Video nach `/usr/share/wallpapers/afterglide`. Dafür fragt es nach dem
-Administrator-Passwort. Danach öffnen sich die Systemeinstellungen. Dort wählst du unter
-*Anmeldebildschirm* den Hintergrund-Typ „Afterglide“ und das Video aus diesem Ordner.
+deinem Benutzerordner. *Einrichten …* auf der Übersicht installiert deshalb das Plugin systemweit,
+kopiert das gewählte Video nach `/usr/share/wallpapers/afterglide` und stellt den Anmeldebildschirm in
+`/etc/plasmalogin.conf` auf Afterglide um. Dafür fragt es nach dem Administrator-Passwort. Zu sehen
+ist es ab dem nächsten Abmelden.
+
+Die Seite *Anmeldebildschirm* der Systemeinstellungen bietet nur eine feste Liste von Hintergründen
+an, Afterglide gehört nicht dazu. Dort kannst du aber jederzeit zurück zu einem Bild wechseln. Die
+vorherige `/etc/plasmalogin.conf` sichert das Skript als `/etc/plasmalogin.conf.afterglide-backup`,
+`./uninstall.sh --system` stellt sie wieder her.
 
 Ohne App geht das auch direkt:
 

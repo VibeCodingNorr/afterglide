@@ -285,7 +285,7 @@ ApplicationWindow {
                         onApply: (mode, video) => backend.applyTarget("lock", mode, video)
                     }
 
-                    // Anmeldebildschirm: braucht Administratorrechte, Auswahl in den Systemeinstellungen
+                    // Anmeldebildschirm: braucht Administratorrechte, schreibt /etc/plasmalogin.conf
                     Card {
                         Layout.leftMargin: 28
                         Layout.rightMargin: 28
@@ -309,7 +309,7 @@ ApplicationWindow {
                                     Text { text: "Anmeldebildschirm"; color: Theme.text; font.pixelSize: 16; font.weight: Font.DemiBold }
                                     Text {
                                         Layout.fillWidth: true
-                                        text: "Läuft als eigener Systembenutzer. Plugin und Video werden mit Administratorrechten bereitgestellt, die Auswahl triffst du danach in den Systemeinstellungen."
+                                        text: "Läuft als eigener Systembenutzer. Einrichten stellt Plugin und Video mit Administratorrechten bereit und schaltet den Anmeldebildschirm auf Afterglide um. Die Systemeinstellungen bieten Afterglide nicht zur Auswahl an, dort kannst du nur zurück zu einem Bild wechseln."
                                         color: Theme.textDim; font.pixelSize: 12; wrapMode: Text.WordWrap
                                     }
                                 }
@@ -330,7 +330,7 @@ ApplicationWindow {
                                 StyledCombo {
                                     id: loginCombo
                                     Layout.fillWidth: true
-                                    model: ["Nur Plugin (Live-Wasser)"].concat(backend.videos.map(v => "Video bereitstellen: " + v.name))
+                                    model: ["Nur Plugin aktualisieren"].concat(backend.videos.map(v => "Video: " + v.name))
                                 }
                                 PillButton {
                                     text: "Einrichten …"
