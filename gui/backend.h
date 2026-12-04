@@ -44,6 +44,8 @@ public:
     Q_INVOKABLE void refresh();
     Q_INVOKABLE void importVideo(const QUrl &file, double crossfade);
     Q_INVOKABLE void cancelImport();
+    // Makes the loop `path` again from its original clip, as crossfade or pendulum (crossfade <= 0).
+    Q_INVOKABLE void reloop(const QString &path, double crossfade);
     Q_INVOKABLE void deleteVideo(const QString &path);
     // target: "desktop" or "lock"; mode: -1 = off (previous wallpaper), 0 = live water, 1 = video
     Q_INVOKABLE void applyTarget(const QString &target, int mode, const QString &video);
@@ -63,6 +65,8 @@ Q_SIGNALS:
 private:
     QString dataDir() const;
     QVariantMap probe(const QString &path) const;
+    void startLoop(const QString &src, double crossfade, const QString &replace);
+    QString findSource(const QString &loopPath, const QVariantMap &info) const;
     QString thumbnail(const QString &path);
     void scanVideos();
     void readState();
@@ -89,6 +93,7 @@ private:
     QString m_busyText;
     QPointer<QProcess> m_import;
     QString m_importPart, m_importFinal;
+    bool m_importReplace = false;
     QList<ImportStep> m_importSteps;
     qsizetype m_importStep = 0;
     double m_importDone = 0, m_importTotal = 0;

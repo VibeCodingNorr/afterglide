@@ -15,6 +15,8 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QTimer>
+#include <QRegularExpression>
 #include <QGuiApplication>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -98,12 +100,15 @@ QVariantMap Backend::probe(const QString &path) const
 {
     QProcess p;
     p.start(u"ffprobe"_s, {u"-v"_s, u"error"_s, u"-select_streams"_s, u"v:0"_s, u"-show_entries"_s,
-                           u"stream=width,height,r_frame_rate:format=duration"_s, u"-of"_s, u"json"_s, path});
+                           u"stream=width,height,r_frame_rate:format=duration:format_tags=afterglide_source,afterglide_loop"_s, u"-of"_s, u"json"_s, path});
     if (!p.waitForFinished(15000) || p.exitCode() != 0)
         return {};
     const QJsonObject o = QJsonDocument::fromJson(p.readAllStandardOutput()).object();
     const QJsonObject s = o.value(u"streams"_s).toArray().at(0).toObject();
+    const QJsonObject tags = o.value(u"format"_s).toObject().value(u"tags"_s).toObject();
     return {
+        {u"sourceTag"_s, tags.value(u"afterglide_source"_s).toString()},
+        {u"loopTag"_s, tags.value(u"afterglide_loop"_s).toString()},
         {u"width"_s, s.value(u"width"_s).toInt()},
         {u"height"_s, s.value(u"height"_s).toInt()},
         {u"fps"_s, s.value(u"r_frame_rate"_s).toString()},
@@ -145,10 +150,65 @@ void Backend::scanVideos()
         v[u"path"_s] = fi.absoluteFilePath();
         v[u"name"_s] = fi.completeBaseName();
         v[u"sizeMb"_s] = double(fi.size()) / (1024 * 1024);
+        const QString source = findSource(fi.absoluteFilePath(), v);
+        v[u"source"_s] = source;
+        v[u"sourceName"_s] = source.isEmpty() ? QString() : QFileInfo(source).fileName();
+        // Loop type: "pendel", the crossfade in seconds, or "" if unknown.
+        QString loop = v.value(u"loopTag"_s).toString();
+        if (loop.isEmpty() && !source.isEmpty()) {
+            // Older loops carry no tag: the length tells. A crossfade loop is
+            // `crossfade` seconds shorter than its clip, a pendulum twice as long.
+            const double src = probe(source).value(u"duration"_s).toDouble();
+            const double len = v.value(u"duration"_s).toDouble();
+            if (src > 0 && len > 1.5 * src)
+                loop = u"pendel"_s;
+            else if (src > len && src - len <= 10.5)
+                loop = QString::number(std::round(src - len));
+        }
+        v[u"loop"_s] = loop;
         list.append(v);
     }
     m_videos = list;
     Q_EMIT videosChanged();
+}
+
+// The clip a loop was made from: from the tag written on import, or for older
+// loops a file with the same name (without "-loop"/"-pendel") in Downloads or Videos.
+QString Backend::findSource(const QString &loopPath, const QVariantMap &info) const
+{
+    const QString tagged = info.value(u"sourceTag"_s).toString();
+    if (!tagged.isEmpty())
+        return QFile::exists(tagged) ? tagged : QString();
+    static const QRegularExpression suffix(u"-(loop|pendel)(-\\d+)?$"_s);
+    QString base = QFileInfo(loopPath).completeBaseName();
+    if (!base.contains(suffix))
+        return {};
+    base.remove(suffix);
+    const QStringList dirs{QStandardPaths::writableLocation(QStandardPaths::DownloadLocation),
+                           QStandardPaths::writableLocation(QStandardPaths::MoviesLocation)};
+    for (const QString &dir : dirs) {
+        for (const QString &ext : VideoFilters) {
+            const QString candidate = dir + u'/' + base + ext.mid(1);
+            if (candidate != loopPath && QFile::exists(candidate))
+                return candidate;
+        }
+    }
+    return {};
+}
+
+void Backend::reloop(const QString &path, double crossfade)
+{
+    if (m_busy || QFileInfo(path).absolutePath() != QDir(libraryDir()).absolutePath())
+        return;
+    QString source;
+    for (const QVariant &v : std::as_const(m_videos))
+        if (v.toMap().value(u"path"_s) == path)
+            source = v.toMap().value(u"source"_s).toString();
+    if (source.isEmpty()) {
+        Q_EMIT message(u"Das Original dieser Schleife ist nicht mehr vorhanden."_s, true);
+        return;
+    }
+    startLoop(source, crossfade, path);
 }
 
 void Backend::deleteVideo(const QString &path)
@@ -177,7 +237,12 @@ void Backend::importVideo(const QUrl &file, double crossfade)
 {
     if (m_busy)
         return;
-    const QString src = file.isLocalFile() ? file.toLocalFile() : file.toString();
+    startLoop(file.isLocalFile() ? file.toLocalFile() : file.toString(), crossfade, {});
+}
+
+// Makes the loop from `src` into the library, or in place of `replace` if given.
+void Backend::startLoop(const QString &src, double crossfade, const QString &replace)
+{
     const QVariantMap info = probe(src);
     const double duration = info.value(u"duration"_s).toDouble();
     const int srcHeight = info.value(u"height"_s).toInt();
@@ -196,10 +261,14 @@ void Backend::importVideo(const QUrl &file, double crossfade)
         maxHeight = std::max(maxHeight, int(s->geometry().height() * s->devicePixelRatio()));
     const int height = std::min(srcHeight, maxHeight > 0 ? maxHeight : srcHeight) & ~1;
 
-    QString base = QFileInfo(src).completeBaseName() + (pendulum ? u"-pendel"_s : u"-loop"_s);
-    QString out = libraryDir() + u'/' + base + u".mp4"_s;
-    for (int i = 2; QFile::exists(out); ++i)
-        out = libraryDir() + u'/' + base + u'-' + QString::number(i) + u".mp4"_s;
+    QString out = replace;
+    if (out.isEmpty()) {
+        const QString base = QFileInfo(src).completeBaseName() + (pendulum ? u"-pendel"_s : u"-loop"_s);
+        out = libraryDir() + u'/' + base + u".mp4"_s;
+        for (int i = 2; QFile::exists(out); ++i)
+            out = libraryDir() + u'/' + base + u'-' + QString::number(i) + u".mp4"_s;
+    }
+    m_importReplace = !replace.isEmpty();
     m_importFinal = out;
     m_importPart = out.chopped(4) + u".part.mp4"_s;
     QString fps = info.value(u"fps"_s).toString();
@@ -208,7 +277,10 @@ void Backend::importVideo(const QUrl &file, double crossfade)
     const QString prep = u"scale=-2:%1:flags=lanczos,fps=%2"_s.arg(height).arg(fps);
     const QStringList head{u"-hide_banner"_s, u"-loglevel"_s, u"error"_s, u"-nostats"_s, u"-progress"_s, u"pipe:1"_s, u"-y"_s};
     const QStringList encode{u"-map"_s, u"[v]"_s, u"-an"_s, u"-c:v"_s, u"libx264"_s, u"-preset"_s, u"medium"_s,
-                             u"-crf"_s, u"19"_s, u"-g"_s, u"30"_s, u"-movflags"_s, u"+faststart"_s, m_importPart};
+                             u"-crf"_s, u"19"_s, u"-g"_s, u"30"_s, u"-movflags"_s, u"+faststart+use_metadata_tags"_s,
+                             u"-metadata"_s, u"afterglide_source="_s + QFileInfo(src).absoluteFilePath(),
+                             u"-metadata"_s, u"afterglide_loop="_s + (pendulum ? u"pendel"_s : QString::number(crossfade)),
+                             m_importPart};
     m_importSteps.clear();
 
     if (pendulum) {
@@ -283,7 +355,9 @@ void Backend::importVideo(const QUrl &file, double crossfade)
     for (const ImportStep &step : std::as_const(m_importSteps))
         m_importTotal += step.seconds;
     m_importCancelled = false;
-    setBusy(true, u"Erstelle nahtlose Schleife aus „%1“ …"_s.arg(QFileInfo(src).fileName()), 0);
+    setBusy(true, (m_importReplace ? u"Erzeuge „%1“ neu …"_s.arg(QFileInfo(out).fileName())
+                                   : u"Erstelle nahtlose Schleife aus „%1“ …"_s.arg(QFileInfo(src).fileName())),
+            0);
     runImportStep();
 }
 
@@ -319,8 +393,24 @@ void Backend::runImportStep()
 
 void Backend::finishImport(bool ok, const QString &error)
 {
+    // Replacing: the old file goes, the new one takes its name. A player that
+    // still has the old file open keeps reading it until it reloads.
+    if (ok && m_importReplace)
+        QFile::remove(m_importFinal);
     if (ok && QFile::rename(m_importPart, m_importFinal)) {
-        Q_EMIT message(u"Schleife fertig: %1"_s.arg(QFileInfo(m_importFinal).fileName()), false);
+        Q_EMIT message(m_importReplace ? u"Schleife neu erzeugt: %1"_s.arg(QFileInfo(m_importFinal).fileName())
+                                       : u"Schleife fertig: %1"_s.arg(QFileInfo(m_importFinal).fileName()),
+                       false);
+        if (m_importReplace && m_desktop.value(u"active"_s).toBool() && m_desktop.value(u"mode"_s).toInt() == 1
+            && m_desktop.value(u"video"_s) == m_importFinal) {
+            // The desktop only reopens the file when its setting changes: write the
+            // same file as "file:/…" for a moment, then as the usual "file:///…".
+            evaluateScript(u"desktops().forEach(function (d) {\n"
+                           "    d.currentConfigGroup = [\"Wallpaper\", %1, \"General\"];\n"
+                           "    d.writeConfig(\"VideoFile\", %2);\n    d.reloadConfig();\n});"_s
+                               .arg(jsonString(PluginId), jsonString(u"file:"_s + m_importFinal)));
+            QTimer::singleShot(1000, this, [this, video = m_importFinal] { writeDesktop(1, video, m_settings); });
+        }
     } else {
         QFile::remove(m_importPart);
         if (!m_importCancelled)

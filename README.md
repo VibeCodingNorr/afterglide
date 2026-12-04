@@ -89,15 +89,20 @@ Anmeldebildschirm entfernt. Deine Videos bleiben in beiden Fällen erhalten.
 2. **Importieren:** In Afterglide unter *Videos* die Art der Schleife wählen (*Überblenden* mit 2 bis
    8 Sekunden oder *Pendel*) und auf *Video importieren …* klicken. Die fertige Schleife landet in
    `~/Videos/afterglide`.
-3. **Anwenden:** Unter *Übersicht* für Desktop und Sperrbildschirm die Quelle wählen und
+3. **Ändern:** Passt die Art nicht zum Motiv, klickst du auf der Video-Karte auf *Schleife ändern …*.
+   Die App erzeugt die Schleife aus dem Original-Clip neu und ersetzt die Datei. Dafür muss das
+   Original noch vorhanden sein: Die App merkt es sich beim Import, bei älteren Schleifen sucht sie
+   eine gleichnamige Datei in `~/Downloads` und `~/Videos`.
+4. **Anwenden:** Unter *Übersicht* für Desktop und Sperrbildschirm die Quelle wählen und
    *Anwenden* klicken. *Aus* stellt deinen vorherigen Hintergrund wieder her.
-4. **Testen:** *Sperrbildschirm testen* öffnet eine Vorschau, die dich nicht wirklich aussperrt.
+5. **Testen:** *Sperrbildschirm testen* öffnet eine Vorschau, die dich nicht wirklich aussperrt.
 
 Import ohne Fenster, zum Beispiel für Skripte:
 
 ```sh
 afterglide --import ~/Downloads/clip.mp4 3        # 3 Sekunden Überblendung
 afterglide --import ~/Downloads/clip.mp4 pendel   # vorwärts und rückwärts
+afterglide --reloop ~/Videos/afterglide/clip-loop.mp4 pendel   # vorhandene Schleife neu erzeugen
 ```
 
 ### Anmeldebildschirm

@@ -11,6 +11,11 @@ Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Pla
   aussehen, etwa ziehende Wolken oder Rauch. In der App als Wahl *Pendel* neben den
   Überblendungs-Längen, auf der Kommandozeile mit `afterglide --import <datei> pendel`.
 - Der Hinweis unter dem Import erklärt, welche Art zu welchem Motiv passt.
+- **Schleife ändern** auf jeder Video-Karte: erzeugt eine vorhandene Schleife aus ihrem Original neu,
+  als Überblendung oder Pendel, und ersetzt die Datei. Läuft das Video auf dem Desktop, lädt Plasma
+  die neue Version sofort. Auf der Kommandozeile: `afterglide --reloop <schleife> <art>`.
+- Die Video-Karten zeigen die Art der Schleife. Neue Schleifen merken sich ihr Original und ihre Art
+  im Video selbst; bei älteren wird beides aus Dateiname und Länge erschlossen.
 
 ## [1.4] – 2026-12-04
 

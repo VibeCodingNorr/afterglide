@@ -32,7 +32,10 @@ int main(int argc, char *argv[])
     Backend backend;
 
     // --import <datei> [überblendung in s | pendel]: Schleife ohne Fenster erstellen
-    if (const qsizetype i = args.indexOf(QStringLiteral("--import")); i >= 0 && i + 1 < args.size()) {
+    // --reloop <schleife> [überblendung in s | pendel]: Schleife aus ihrem Original neu erzeugen
+    qsizetype i = args.indexOf(QStringLiteral("--import"));
+    const bool reloop = i < 0 && (i = args.indexOf(QStringLiteral("--reloop"))) >= 0;
+    if (i >= 0 && i + 1 < args.size()) {
         const QString how = i + 2 < args.size() ? args.at(i + 2) : QStringLiteral("3");
         const double crossfade = how == QLatin1String("pendel") || how == QLatin1String("pendulum") ? 0.0 : how.toDouble();
         int result = 1;
@@ -44,7 +47,13 @@ int main(int argc, char *argv[])
             if (!backend.busy())
                 QTimer::singleShot(0, qApp, &QCoreApplication::quit);
         });
-        backend.importVideo(QUrl::fromLocalFile(QFileInfo(args.at(i + 1)).absoluteFilePath()), crossfade);
+        const QString file = QFileInfo(args.at(i + 1)).absoluteFilePath();
+        if (reloop) {
+            backend.refresh();
+            backend.reloop(file, crossfade);
+        } else {
+            backend.importVideo(QUrl::fromLocalFile(file), crossfade);
+        }
         if (!backend.busy())
             return 1;
         app.exec();

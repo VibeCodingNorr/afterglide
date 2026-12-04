@@ -398,6 +398,8 @@ ApplicationWindow {
                                 onUseFor: target => target === "login" ? backend.setupLogin(modelData.path)
                                                                        : backend.applyTarget(target, 1, modelData.path)
                                 onRemove: backend.deleteVideo(modelData.path)
+                                busy: backend.busy
+                                onReloop: crossfade => backend.reloop(modelData.path, crossfade)
                             }
                         }
                     }
