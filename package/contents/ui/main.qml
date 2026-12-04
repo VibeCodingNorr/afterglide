@@ -54,6 +54,7 @@ WallpaperItem {
     function stopNow() {
         settle.stop();
         stillFade.stop();
+        still.opacity = 0;
         frozen = true;
     }
 
@@ -81,8 +82,8 @@ WallpaperItem {
         }
     }
 
-    // Lock screen: fade to a still image while the password prompt is shown,
-    // and back to motion when it fades out. The lock screen keeps that state
+    // Lock screen: stop while the password prompt is shown, and go on when it
+    // fades out. The lock screen keeps that state
     // in an item with "uiVisible" and "blockUI"; we look it up in the window.
     property Item lockUi: null
 
@@ -134,7 +135,8 @@ WallpaperItem {
         }
     }
 
-    onAnyPromptShownChanged: anyPromptShown ? freeze() : unfreeze()
+    // Lock screen: stop at once on the current frame and go on at once, no fade.
+    onAnyPromptShownChanged: anyPromptShown ? stopNow() : unfreeze()
     Component.onDestruction: setPromptShown(false)
 
     onSettleToStillChanged: start()

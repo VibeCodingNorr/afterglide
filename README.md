@@ -16,15 +16,15 @@ heruntergeladenen Clips nahtlose Schleifen und stellt alles mit wenigen Klicks e
 
 ## Funktionen
 
-- **Weiches Überblenden statt hartem Stopp**
-  - Sperrbildschirm: Sobald der Passwort-Dialog erscheint, blendet der Hintergrund in 1,5 Sekunden
-    in ein Standbild über und läuft wieder, wenn der Dialog ausblendet. Bei mehreren Bildschirmen
-    geschieht das auf allen gleichzeitig.
+- **Standbild statt Dauerbewegung**
+  - Sperrbildschirm: Sobald der Passwort-Dialog erscheint, bleibt der Hintergrund sofort stehen und
+    läuft weiter, wenn der Dialog ausblendet. Bei mehreren Bildschirmen geschieht das auf allen
+    gleichzeitig.
   - Desktop: Nach dem Anmelden oder Entsperren läuft das Video an derselben Stelle weiter, an der es
     auf dem Sperrbildschirm war, und blendet nach gut einer Sekunde in ein Standbild über. Das spart
     Strom.
-  - Keine Zeitlupe: Das Video läuft immer in normalem Tempo. Darüber blendet ein festgehaltenes Bild
-    ein, erst danach hält die Wiedergabe an.
+  - Keine Zeitlupe: Das Video läuft immer in normalem Tempo. Auf dem Desktop blendet darüber ein
+    festgehaltenes Bild ein, erst danach hält die Wiedergabe an.
 - **Nahtlose Schleifen** auf zwei Arten, ohne Ton und passend zur Auflösung deines Bildschirms:
   - **Überblenden:** Das Ende blendet weich in den Anfang über. Gut für Wasser, Schnee und Regen.
   - **Pendel:** Der Clip läuft vorwärts und dann rückwärts zurück. Es sind nie zwei Bilder
@@ -129,8 +129,9 @@ Sperrbildschirm geht es genauso unter *Systemeinstellungen → Sperrbildschirm*.
 
 - **Plugin** (`package/`): ein QML-Hintergrund-Plugin für Plasma. Videos spielt es über Qt Multimedia
   ab, das Live-Wasser ist ein Fragment-Shader (`src/water.glsl`), den `build.sh` mit `qsb` übersetzt.
-- **Überblenden:** Zum Anhalten hält das Plugin das aktuelle Bild fest (`ShaderEffectSource`) und
-  blendet es über das laufende Video ein. Ist es ganz sichtbar, pausiert die Wiedergabe darunter. Den
+- **Anhalten:** Auf dem Desktop hält das Plugin das aktuelle Bild fest (`ShaderEffectSource`) und
+  blendet es über das laufende Video ein. Ist es ganz sichtbar, pausiert die Wiedergabe darunter. Auf
+  dem Sperrbildschirm pausiert es sofort. Den
   Desktop weckt das D-Bus-Signal `org.freedesktop.ScreenSaver.ActiveChanged`. Auf dem Sperrbildschirm
   reagiert das Plugin auf den Zustand des Passwort-Dialogs. Alle Fenster des Sperrbildschirms teilen
   sich einen gemeinsamen Zustand, deshalb halten alle Bildschirme zusammen an.

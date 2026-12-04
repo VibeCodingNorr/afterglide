@@ -447,8 +447,8 @@ ApplicationWindow {
                             }
                             Toggle {
                                 id: promptToggle
-                                title: "Sperrbildschirm: beim Passwort-Dialog ins Standbild überblenden"
-                                text: "Sobald du tippst oder die Maus bewegst, blendet der Hintergrund in 1,5 Sekunden in ein Standbild über und läuft wieder, wenn der Dialog ausblendet."
+                                title: "Sperrbildschirm: beim Passwort-Dialog anhalten"
+                                text: "Sobald du tippst oder die Maus bewegst, bleibt der Hintergrund sofort stehen und läuft weiter, wenn der Dialog ausblendet."
                                 checked: !!win.s.promptSlowdown
                             }
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }

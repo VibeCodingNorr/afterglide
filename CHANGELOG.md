@@ -3,7 +3,7 @@
 Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Plasma-Plugins
 (`package/metadata.json`).
 
-## [Unveröffentlicht]
+## [1.5] – 2026-12-04
 
 ### Hinzugefügt
 - **Pendel-Schleife beim Import.** Der Clip läuft vorwärts und dann rückwärts zurück, ohne
@@ -16,6 +16,11 @@ Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Pla
   die neue Version sofort. Auf der Kommandozeile: `afterglide --reloop <schleife> <art>`.
 - Die Video-Karten zeigen die Art der Schleife. Neue Schleifen merken sich ihr Original und ihre Art
   im Video selbst; bei älteren wird beides aus Dateiname und Länge erschlossen.
+
+### Geändert
+- **Sperrbildschirm hält sofort an.** Beim Passwort-Dialog bleibt das Bild direkt stehen statt in
+  1,5 Sekunden überzublenden, und läuft beim Ausblenden des Dialogs direkt weiter. Auf dem Desktop
+  bleibt das weiche Überblenden nach dem Entsperren.
 
 ## [1.4] – 2026-12-04
 
@@ -49,6 +54,6 @@ Erste Veröffentlichung auf GitHub.
 - `afterglide --import` zum Erzeugen von Schleifen ohne Fenster.
 - `install-login.sh` richtet den Plasma Login Manager ein.
 
-[Unveröffentlicht]: https://github.com/VibeCodingNorr/afterglide/compare/f1195ca...main
+[1.5]: https://github.com/VibeCodingNorr/afterglide/compare/f1195ca...main
 [1.4]: https://github.com/VibeCodingNorr/afterglide/compare/7541db7...f1195ca
 [1.3]: https://github.com/VibeCodingNorr/afterglide/commit/7541db7

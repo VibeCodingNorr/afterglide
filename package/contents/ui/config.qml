@@ -46,7 +46,7 @@ Kirigami.FormLayout {
     }
     QQC2.CheckBox {
         id: promptBox
-        text: i18n("Auf dem Sperrbildschirm beim Passwort-Dialog ins Standbild überblenden")
+        text: i18n("Auf dem Sperrbildschirm beim Passwort-Dialog anhalten")
     }
     QQC2.Label {
         text: i18n("Wie bei macOS. Nur für den Desktop gedacht, nicht für Sperr- oder Anmeldebildschirm.")
