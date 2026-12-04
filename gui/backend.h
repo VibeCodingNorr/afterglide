@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#pragma once
+
+#include <QHash>
+#include <QObject>
+#include <QPointer>
+#include <QProcess>
+#include <QUrl>
+#include <QVariantMap>
+
+// Talks to Plasma (desktop wallpaper via D-Bus, lock screen via kscreenlockerrc),
+// manages the video library and turns downloaded clips into seamless loops.
+class Backend : public QObject
+{
+    Q_OBJECT
+    Q_PROPERTY(QVariantList videos READ videos NOTIFY videosChanged)
+    Q_PROPERTY(QVariantMap desktop READ desktop NOTIFY stateChanged)
+    Q_PROPERTY(QVariantMap lock READ lock NOTIFY stateChanged)
+    Q_PROPERTY(QVariantMap settings READ settings NOTIFY stateChanged)
+    Q_PROPERTY(QVariantMap plugin READ plugin NOTIFY stateChanged)
+    Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(double progress READ progress NOTIFY busyChanged)
+    Q_PROPERTY(QString busyText READ busyText NOTIFY busyChanged)
+    Q_PROPERTY(QString shaderUrl READ shaderUrl CONSTANT)
+    Q_PROPERTY(QString libraryDir READ libraryDir CONSTANT)
+
+public:
+    explicit Backend(QObject *parent = nullptr);
+
+    QVariantList videos() const { return m_videos; }
+    QVariantMap desktop() const { return m_desktop; }
+    QVariantMap lock() const { return m_lock; }
+    QVariantMap settings() const { return m_settings; }
+    QVariantMap plugin() const { return m_plugin; }
+    bool busy() const { return m_busy; }
+    double progress() const { return m_progress; }
+    QString busyText() const { return m_busyText; }
+    QString shaderUrl() const;
+    QString libraryDir() const;
+
+    Q_INVOKABLE void refresh();
+    Q_INVOKABLE void importVideo(const QUrl &file, double crossfade);
+    Q_INVOKABLE void cancelImport();
+    Q_INVOKABLE void deleteVideo(const QString &path);
+    // target: "desktop" or "lock"; mode: -1 = off (previous wallpaper), 0 = live water, 1 = video
+    Q_INVOKABLE void applyTarget(const QString &target, int mode, const QString &video);
+    Q_INVOKABLE void saveSettings(const QVariantMap &values);
+    Q_INVOKABLE void setupLogin(const QString &video);
+    Q_INVOKABLE void openLoginSettings();
+    Q_INVOKABLE void testLockScreen();
+    Q_INVOKABLE void installPlugin();
+    Q_INVOKABLE void openLibraryFolder();
+
+Q_SIGNALS:
+    void videosChanged();
+    void stateChanged();
+    void busyChanged();
+    void message(const QString &text, bool error);
+
+private:
+    QString dataDir() const;
+    QVariantMap probe(const QString &path) const;
+    QString thumbnail(const QString &path);
+    void scanVideos();
+    void readState();
+    QVariantList readDesktops() const;
+    QString evaluateScript(const QString &script, bool *ok = nullptr) const;
+    void writeDesktop(int mode, const QString &video, const QVariantMap &values);
+    void writeLock(int mode, const QString &video, const QVariantMap &values);
+    void setBusy(bool busy, const QString &text = {}, double progress = 0);
+
+    QVariantList m_videos;
+    QVariantMap m_desktop, m_lock, m_settings, m_plugin;
+    QHash<QString, QVariantMap> m_probeCache;
+
+    bool m_busy = false;
+    double m_progress = 0;
+    QString m_busyText;
+    QPointer<QProcess> m_import;
+    QString m_importPart, m_importFinal;
+    double m_importDuration = 0;
+};

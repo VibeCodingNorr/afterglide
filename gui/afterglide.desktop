@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Afterglide
+GenericName=Live-Hintergrund
+Comment=Bewegte Hintergründe für Desktop, Sperr- und Anmeldebildschirm
+Exec=afterglide
+Icon=afterglide
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=wallpaper;video;lockscreen;hintergrund;sperrbildschirm;
+StartupNotify=true

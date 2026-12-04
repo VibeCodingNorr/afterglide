@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b5fa6"/>
+      <stop offset="0.62" stop-color="#0f8f86"/>
+      <stop offset="1" stop-color="#0a6b66"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.66" cy="0.38" r="0.5">
+      <stop offset="0" stop-color="#ffcf8f" stop-opacity="0.55"/>
+      <stop offset="0.5" stop-color="#ffb070" stop-opacity="0.15"/>
+      <stop offset="1" stop-color="#ffb070" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe2a8"/>
+      <stop offset="1" stop-color="#ff9e6a"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="8" y="8" width="112" height="112" rx="28"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="8" y="8" width="112" height="112" fill="url(#bg)"/>
+    <rect x="8" y="8" width="112" height="112" fill="url(#halo)"/>
+    <circle cx="84" cy="50" r="15" fill="url(#sun)"/>
+  </g>
+  <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 78 Q29.0 66.0 36.0 78 Q43.0 86.0 50.0 78 Q57.0 73.5 64.0 78 Q71.0 80.0 78.0 78 L106 78" stroke-width="7.5"/>
+    <path d="M36 96 Q42.0 90.0 48.0 96 Q54.0 99.5 60.0 96 Q66.0 94.5 72.0 96 L94 96" stroke-width="5" stroke-opacity="0.55"/>
+  </g>
+</svg>

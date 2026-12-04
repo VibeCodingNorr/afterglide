@@ -1,0 +1,14 @@
+# Build-Ausgaben und Editor-Cache
+gui/build/
+gui/.cache/
+gui/compile_commands.json
+
+# Werden von build.sh aus src/ erzeugt
+package/contents/shaders/
+preview.html
+
+# Videos gehören nicht ins Repo
+*.mp4
+*.webm
+*.mkv
+*.mov
