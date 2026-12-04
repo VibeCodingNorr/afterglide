@@ -12,34 +12,63 @@ WallpaperItem {
     readonly property bool useVideo: root.configuration.Mode === 1
                                      && String(root.configuration.VideoFile) !== ""
 
-    // 1 = full speed, 0 = frozen.
-    property real motion: 1
+    // Motion always runs at normal speed. To come to rest, a snapshot of the
+    // current frame fades in over the moving picture; once it is fully opaque,
+    // playback pauses underneath. To resume, playback starts and the snapshot
+    // fades out again. No slow motion.
+    property bool frozen: false
 
     signal resync()
 
+    function freeze() {
+        if (frozen || stillFade.to === 1 && stillFade.running)
+            return;
+        still.scheduleUpdate();
+        stillFade.stop();
+        stillFade.to = 1;
+        stillFade.duration = 1500;
+        stillFade.start();
+    }
+
+    function unfreeze() {
+        settle.stop();
+        frozen = false;
+        stillFade.stop();
+        stillFade.to = 0;
+        stillFade.duration = 1000;
+        stillFade.start();
+    }
+
     // Start (or restart) in sync with the wall clock, so the lock screen and the
-    // desktop show the same moment, then optionally slow to a stop.
+    // desktop show the same moment, then optionally fade to a still image.
     function start() {
         settle.stop();
-        motion = 1;
+        stillFade.stop();
+        still.opacity = 0;
+        frozen = false;
         resync();
         if (settleToStill)
             settle.start();
     }
 
-    function stop() {
+    function stopNow() {
         settle.stop();
-        motion = 0;
+        stillFade.stop();
+        frozen = true;
     }
 
-    // Desktop: after login/unlock, glide to a still image.
+    NumberAnimation {
+        id: stillFade
+        target: still; property: "opacity"
+        easing.type: Easing.InOutSine
+        onFinished: if (to === 1) root.frozen = true
+    }
+
+    // Desktop: after login/unlock, let it run a moment, then fade to a still image.
     SequentialAnimation {
         id: settle
-        PauseAnimation { duration: 200 }
-        NumberAnimation {
-            target: root; property: "motion"; to: 0
-            duration: 3500; easing.type: Easing.OutQuad
-        }
+        PauseAnimation { duration: 1200 }
+        ScriptAction { script: root.freeze() }
     }
 
     DBus.SignalWatcher {
@@ -48,12 +77,12 @@ WallpaperItem {
         path: "/ScreenSaver"
         iface: "org.freedesktop.ScreenSaver"
         function dbusActiveChanged(active) {
-            active ? root.stop() : root.start();
+            active ? root.stopNow() : root.start();
         }
     }
 
-    // Lock screen: glide to a stop while the password prompt is shown, and
-    // pick up speed again when it fades out. The lock screen keeps that state
+    // Lock screen: fade to a still image while the password prompt is shown,
+    // and back to motion when it fades out. The lock screen keeps that state
     // in an item with "uiVisible" and "blockUI"; we look it up in the window.
     property Item lockUi: null
 
@@ -85,7 +114,8 @@ WallpaperItem {
         }
     }
 
-    // This screen's prompt state, counted into the shared state of all screens.
+    // This screen's prompt state, counted into the shared state of all screens:
+    // the lock screen shows the prompt on one screen only.
     property bool promptShown: false
     readonly property bool anyPromptShown: Shared.promptCount > 0
 
@@ -104,139 +134,96 @@ WallpaperItem {
         }
     }
 
-    onAnyPromptShownChanged: {
-        promptGlide.stop();
-        promptGlide.to = anyPromptShown ? 0 : 1;
-        promptGlide.duration = anyPromptShown ? 3000 : 2200;
-        promptGlide.start();
-    }
-
+    onAnyPromptShownChanged: anyPromptShown ? freeze() : unfreeze()
     Component.onDestruction: setPromptShown(false)
-
-    NumberAnimation {
-        id: promptGlide
-        target: root; property: "motion"
-        easing.type: Easing.InOutSine
-    }
 
     onSettleToStillChanged: start()
     onUseVideoChanged: start()
     Component.onCompleted: start()
 
-    // Mode 0: real-time water shader.
-    ShaderEffect {
-        id: water
+    Item {
+        id: content
         anchors.fill: parent
-        visible: !root.useVideo
 
-        property real time: 0
-        property vector2d resolution: Qt.vector2d(width, height)
-        property color deepColor: root.configuration.DeepColor
-        property color shallowColor: root.configuration.ShallowColor
-        property real waveScale: root.configuration.WaveScale
+        // Mode 0: real-time water shader.
+        ShaderEffect {
+            id: water
+            anchors.fill: parent
+            visible: !root.useVideo
 
-        fragmentShader: Qt.resolvedUrl("../shaders/water.frag.qsb")
+            property real time: 0
+            property vector2d resolution: Qt.vector2d(width, height)
+            property color deepColor: root.configuration.DeepColor
+            property color shallowColor: root.configuration.ShallowColor
+            property real waveScale: root.configuration.WaveScale
 
-        Connections {
-            target: root
-            function onResync() {
-                water.time = (Date.now() / 1000 % 86400) * root.speed;
-            }
-        }
-    }
-
-    FrameAnimation {
-        running: root.visible && !root.useVideo && root.motion > 0
-        onTriggered: water.time += frameTime * root.speed * root.motion
-    }
-
-    // Mode 1: looping video file (muted), with temporal smoothing at low speed.
-    Loader {
-        anchors.fill: parent
-        active: root.useVideo
-        sourceComponent: Item {
-            id: videoRoot
-
-            readonly property real rate: Math.max(0.05, Math.round(root.speed * root.motion * 100) / 100)
-            // Render the smoothing chain only while moving, plus a moment to settle.
-            readonly property bool rendering: root.visible && (root.motion > 0 || freezeTimer.running)
-
-            Timer { id: freezeTimer; interval: 3000 }
-
-            MediaPlayer {
-                id: player
-                source: root.configuration.VideoFile
-                loops: MediaPlayer.Infinite
-                videoOutput: output
-                playbackRate: videoRoot.rate
-                onMediaStatusChanged: {
-                    if (mediaStatus === MediaPlayer.LoadedMedia) {
-                        syncToClock();
-                        update();
-                    }
-                }
-
-                function syncToClock() {
-                    if (duration > 0)
-                        setPosition(Math.floor((Date.now() * root.speed) % duration));
-                }
-
-                function update() {
-                    if (root.visible && root.motion > 0) play(); else pause();
-                }
-            }
-
-            VideoOutput {
-                id: output
-                anchors.fill: parent
-                fillMode: VideoOutput.PreserveAspectCrop
-            }
-
-            ShaderEffectSource {
-                id: currentFrame
-                sourceItem: output
-                hideSource: true
-                live: videoRoot.rendering
-            }
-
-            // Output = mix(previous output, new frame, k). At full speed k = 1
-            // (plain video); the slower it plays, the softer frames fade into each other.
-            ShaderEffect {
-                id: blend
-                anchors.fill: parent
-                property variant current: currentFrame
-                property variant previous: previousFrame
-                property real k: 1
-                fragmentShader: Qt.resolvedUrl("../shaders/blend.frag.qsb")
-            }
-
-            ShaderEffectSource {
-                id: previousFrame
-                sourceItem: blend
-                recursive: true
-                live: videoRoot.rendering
-                format: ShaderEffectSource.RGBA16F
-            }
-
-            FrameAnimation {
-                running: videoRoot.rendering
-                onTriggered: {
-                    // Video frame interval at current speed, ~33 ms at 1x.
-                    const r = root.speed * root.motion;
-                    const tau = r >= 0.95 ? 0 : (1 / 30) * (1 / Math.max(r, 0.05) - 0.9);
-                    blend.k = tau <= 0 ? 1 : 1 - Math.exp(-frameTime / tau);
-                }
-            }
+            fragmentShader: Qt.resolvedUrl("../shaders/water.frag.qsb")
 
             Connections {
                 target: root
-                function onResync() { player.syncToClock(); player.update(); }
-                function onMotionChanged() {
-                    player.update();
-                    if (root.motion <= 0) freezeTimer.restart();
+                function onResync() {
+                    water.time = (Date.now() / 1000 % 86400) * root.speed;
                 }
-                function onVisibleChanged() { player.update(); }
             }
         }
+
+        FrameAnimation {
+            running: root.visible && !root.useVideo && !root.frozen
+            onTriggered: water.time += frameTime * root.speed
+        }
+
+        // Mode 1: looping video file (muted).
+        Loader {
+            anchors.fill: parent
+            active: root.useVideo
+            sourceComponent: Item {
+                MediaPlayer {
+                    id: player
+                    source: root.configuration.VideoFile
+                    loops: MediaPlayer.Infinite
+                    videoOutput: output
+                    playbackRate: Math.max(0.1, root.speed)
+                    onMediaStatusChanged: {
+                        if (mediaStatus === MediaPlayer.LoadedMedia) {
+                            syncToClock();
+                            update();
+                        }
+                    }
+
+                    function syncToClock() {
+                        if (duration > 0)
+                            setPosition(Math.floor((Date.now() * root.speed) % duration));
+                    }
+
+                    function update() {
+                        if (root.visible && !root.frozen) play(); else pause();
+                    }
+                }
+
+                VideoOutput {
+                    id: output
+                    anchors.fill: parent
+                    fillMode: VideoOutput.PreserveAspectCrop
+                }
+
+                Connections {
+                    target: root
+                    function onResync() { player.syncToClock(); player.update(); }
+                    function onFrozenChanged() { player.update(); }
+                    function onVisibleChanged() { player.update(); }
+                }
+            }
+        }
+    }
+
+    // Snapshot of the moving picture, captured on freeze() and faded in on top.
+    ShaderEffectSource {
+        id: still
+        anchors.fill: parent
+        sourceItem: content
+        live: false
+        hideSource: false
+        opacity: 0
+        visible: opacity > 0
     }
 }

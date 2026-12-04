@@ -6,7 +6,7 @@
 
 Bewegte Hintergründe für **KDE Plasma 6**, auf dem Desktop, dem Sperrbildschirm und dem
 Anmeldebildschirm. Wie bei macOS läuft das Bild auf dem Sperrbildschirm, und sobald du dein Passwort
-eingibst oder entsperrst, **gleitet die Bewegung sanft zum Standbild aus**.
+eingibst oder entsperrst, **blendet die Bewegung weich in ein Standbild über**.
 
 Abspielen lässt sich jedes Video, ob Meeresbrandung, Rauch oder Wolken. Ohne Video gibt es
 **Live-Wasser**, das deine Grafikkarte in Echtzeit berechnet. Eine Begleit-App macht aus
@@ -16,14 +16,15 @@ heruntergeladenen Clips nahtlose Schleifen und stellt alles mit wenigen Klicks e
 
 ## Funktionen
 
-- **Sanftes Ausgleiten statt hartem Stopp**
-  - Sperrbildschirm: Sobald der Passwort-Dialog erscheint, bremst der Hintergrund über 3 Sekunden ab
-    und läuft wieder an, wenn der Dialog ausblendet. Bei mehreren Bildschirmen geschieht das auf allen
-    gleichzeitig.
+- **Weiches Überblenden statt hartem Stopp**
+  - Sperrbildschirm: Sobald der Passwort-Dialog erscheint, blendet der Hintergrund in 1,5 Sekunden
+    in ein Standbild über und läuft wieder, wenn der Dialog ausblendet. Bei mehreren Bildschirmen
+    geschieht das auf allen gleichzeitig.
   - Desktop: Nach dem Anmelden oder Entsperren läuft das Video an derselben Stelle weiter, an der es
-    auf dem Sperrbildschirm war, wird langsamer und bleibt als Standbild stehen. Das spart Strom.
-  - Ruckelfrei auch in Zeitlupe: Bei niedrigem Tempo blendet jedes neue Videobild weich aus dem
-    vorherigen ein, statt sichtbar umzuspringen.
+    auf dem Sperrbildschirm war, und blendet nach gut einer Sekunde in ein Standbild über. Das spart
+    Strom.
+  - Keine Zeitlupe: Das Video läuft immer in normalem Tempo. Darüber blendet ein festgehaltenes Bild
+    ein, erst danach hält die Wiedergabe an.
 - **Nahtlose Schleifen:** Die App überblendet das Ende eines Clips in seinen Anfang, entfernt den Ton
   und rechnet das Video auf die Auflösung deines Bildschirms herunter.
 - **Live-Wasser:** Ein Shader mit Wellen, Lichtmustern am Grund und Sonnenreflexen. Es braucht kein
@@ -34,7 +35,7 @@ heruntergeladenen Clips nahtlose Schleifen und stellt alles mit wenigen Klicks e
 - **Begleit-App** im CachyOS-Stil mit
   - **Übersicht:** Quelle für Desktop, Sperr- und Anmeldebildschirm wählen, Sperrbildschirm testen
   - **Videos:** Bibliothek mit Vorschau beim Darüberfahren, Import mit Fortschrittsanzeige
-  - **Verhalten:** Tempo, Ausgleiten nach dem Entsperren, Abbremsen beim Passwort-Dialog
+  - **Verhalten:** Tempo, Standbild nach dem Entsperren und beim Passwort-Dialog
   - **Live-Wasser:** Farben, Vorlagen und Wellengröße mit Live-Vorschau
   - **Plugin:** installierte Versionen, Aktualisieren mit einem Klick
 
@@ -118,13 +119,11 @@ Sperrbildschirm geht es genauso unter *Systemeinstellungen → Sperrbildschirm*.
 
 - **Plugin** (`package/`): ein QML-Hintergrund-Plugin für Plasma. Videos spielt es über Qt Multimedia
   ab, das Live-Wasser ist ein Fragment-Shader (`src/water.glsl`), den `build.sh` mit `qsb` übersetzt.
-- **Ausgleiten:** Ein Wert für die Bewegung läuft mit weichen Übergängen von 1 auf 0 und steuert die
-  Abspielgeschwindigkeit. Den Desktop weckt das D-Bus-Signal `org.freedesktop.ScreenSaver.ActiveChanged`.
-  Auf dem Sperrbildschirm reagiert das Plugin auf den Zustand des Passwort-Dialogs. Alle Fenster des
-  Sperrbildschirms teilen sich einen gemeinsamen Zustand, deshalb bremsen alle Bildschirme zusammen.
-- **Weiche Zeitlupe:** Ein zweiter Shader (`src/blend.frag`) mischt jedes neue Videobild mit dem
-  vorherigen Ergebnis. Die Mischdauer richtet sich nach dem Tempo. Bei voller Geschwindigkeit ist der
-  Effekt aus, im Stillstand wird er abgeschaltet.
+- **Überblenden:** Zum Anhalten hält das Plugin das aktuelle Bild fest (`ShaderEffectSource`) und
+  blendet es über das laufende Video ein. Ist es ganz sichtbar, pausiert die Wiedergabe darunter. Den
+  Desktop weckt das D-Bus-Signal `org.freedesktop.ScreenSaver.ActiveChanged`. Auf dem Sperrbildschirm
+  reagiert das Plugin auf den Zustand des Passwort-Dialogs. Alle Fenster des Sperrbildschirms teilen
+  sich einen gemeinsamen Zustand, deshalb halten alle Bildschirme zusammen an.
 - **App** (`gui/`): C++ und Qt Quick. Den Desktop stellt sie über Plasmas Skript-Schnittstelle
   (`org.kde.PlasmaShell.evaluateScript`) ein, den Sperrbildschirm über `kscreenlockerrc`. Schleifen
   erzeugt sie mit `ffmpeg` (Filter `xfade`).

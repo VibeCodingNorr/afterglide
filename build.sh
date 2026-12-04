@@ -20,8 +20,7 @@ mkdir -p "$OUT"
 } > "$OUT/water.frag"
 
 "$QSB" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$OUT/water.frag.qsb" "$OUT/water.frag"
-"$QSB" --glsl "100 es,120,150" --hlsl 50 --msl 12 -o "$OUT/blend.frag.qsb" src/blend.frag
-echo "Shader: $OUT/water.frag.qsb, $OUT/blend.frag.qsb"
+echo "Shader: $OUT/water.frag.qsb"
 
 python3 - <<'EOF'
 body = open('src/water.glsl').read()

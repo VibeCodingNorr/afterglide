@@ -204,7 +204,7 @@ ApplicationWindow {
                         icon: "desktop_windows"
                         title: "Desktop"
                         text: backend.desktop.available
-                              ? "Gilt für alle " + backend.desktop.screens + " Bildschirme." + (win.s.stillAfterStart ? " Hält nach dem Entsperren sanft an." : "")
+                              ? "Gilt für alle " + backend.desktop.screens + " Bildschirme." + (win.s.stillAfterStart ? " Blendet nach dem Entsperren ins Standbild über." : "")
                               : "Plasma ist gerade nicht erreichbar."
                         current: backend.desktop
                         videos: backend.videos
@@ -215,7 +215,7 @@ ApplicationWindow {
                         Layout.rightMargin: 28
                         icon: "lock"
                         title: "Sperrbildschirm"
-                        text: "Läuft, während der Bildschirm gesperrt ist." + (win.s.promptSlowdown ? " Bremst beim Passwort-Dialog sanft ab." : "")
+                        text: "Läuft, während der Bildschirm gesperrt ist." + (win.s.promptSlowdown ? " Hält beim Passwort-Dialog als Standbild an." : "")
                         current: backend.lock
                         videos: backend.videos
                         onApply: (mode, video) => backend.applyTarget("lock", mode, video)
@@ -408,7 +408,7 @@ ApplicationWindow {
                         Layout.leftMargin: 28
                         Layout.rightMargin: 28
                         title: "Verhalten"
-                        subtitle: "Wie sich das Wasser bewegt und wann es anhält. Gilt für Desktop und Sperrbildschirm gemeinsam."
+                        subtitle: "Wie schnell sich der Hintergrund bewegt und wann er zum Standbild wird. Gilt für Desktop und Sperrbildschirm gemeinsam."
                     }
                     Card {
                         Layout.leftMargin: 28
@@ -431,14 +431,14 @@ ApplicationWindow {
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }
                             Toggle {
                                 id: stillToggle
-                                title: "Desktop: nach Anmelden und Entsperren sanft anhalten"
-                                text: "Das Wasser läuft an der Stelle weiter, an der es auf dem Sperrbildschirm war, wird langsamer und bleibt als Standbild stehen. Spart Strom."
+                                title: "Desktop: nach Anmelden und Entsperren ins Standbild überblenden"
+                                text: "Der Hintergrund läuft an der Stelle weiter, an der er auf dem Sperrbildschirm war, und blendet nach gut einer Sekunde weich in ein Standbild über. Spart Strom."
                                 checked: !!win.s.stillAfterStart
                             }
                             Toggle {
                                 id: promptToggle
-                                title: "Sperrbildschirm: beim Passwort-Dialog sanft anhalten"
-                                text: "Sobald du tippst oder die Maus bewegst, bremst das Wasser über 3 Sekunden ab und läuft wieder an, wenn der Dialog ausblendet."
+                                title: "Sperrbildschirm: beim Passwort-Dialog ins Standbild überblenden"
+                                text: "Sobald du tippst oder die Maus bewegst, blendet der Hintergrund in 1,5 Sekunden in ein Standbild über und läuft wieder, wenn der Dialog ausblendet."
                                 checked: !!win.s.promptSlowdown
                             }
                             Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: Theme.border }

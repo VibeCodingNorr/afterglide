@@ -42,11 +42,11 @@ Kirigami.FormLayout {
     QQC2.CheckBox {
         id: stillBox
         Kirigami.FormData.label: i18n("Verhalten:")
-        text: i18n("Nach Anmelden/Entsperren sanft zum Standbild anhalten")
+        text: i18n("Nach Anmelden/Entsperren ins Standbild überblenden")
     }
     QQC2.CheckBox {
         id: promptBox
-        text: i18n("Auf dem Sperrbildschirm beim Passwort-Dialog sanft anhalten")
+        text: i18n("Auf dem Sperrbildschirm beim Passwort-Dialog ins Standbild überblenden")
     }
     QQC2.Label {
         text: i18n("Wie bei macOS. Nur für den Desktop gedacht, nicht für Sperr- oder Anmeldebildschirm.")

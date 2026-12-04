@@ -3,11 +3,11 @@
     "KPlugin": {
         "Id": "io.github.vibecodingnorr.afterglide",
         "Name": "Afterglide",
-        "Description": "Live wallpapers that glide to a still image: looping videos or real-time water",
-        "Description[de]": "Bewegte Hintergründe, die sanft zum Standbild ausgleiten: Video-Schleifen oder live berechnetes Wasser",
+        "Description": "Live wallpapers that fade into a still image: looping videos or real-time water",
+        "Description[de]": "Bewegte Hintergründe, die weich in ein Standbild überblenden: Video-Schleifen oder live berechnetes Wasser",
         "Icon": "afterglide",
         "License": "GPL-3.0-or-later",
-        "Version": "1.3"
+        "Version": "1.4"
     },
     "X-Plasma-API-Minimum-Version": "6.0"
 }
