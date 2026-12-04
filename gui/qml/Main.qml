@@ -103,7 +103,7 @@ ApplicationWindow {
                 Text {
                     Layout.leftMargin: 6
                     Layout.topMargin: 14
-                    text: "Version 1.0"
+                    text: "Version " + Qt.application.version
                     color: Theme.textFaint
                     font.pixelSize: 11
                 }

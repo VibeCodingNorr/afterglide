@@ -1,7 +1,7 @@
 # Änderungen
 
-Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Plasma-Plugins
-(`package/metadata.json`).
+Alle nennenswerten Änderungen an Afterglide. App und Plasma-Plugin haben eine gemeinsame
+Versionsnummer. Sie steht in `package/metadata.json`, die App übernimmt sie beim Bauen.
 
 ## [1.5] – 2026-12-04
 
@@ -18,6 +18,8 @@ Alle nennenswerten Änderungen an Afterglide. Die Versionsnummer ist die des Pla
   im Video selbst; bei älteren wird beides aus Dateiname und Länge erschlossen.
 
 ### Geändert
+- Die App zeigt ihre Version richtig an. Bisher stand dort immer „1.0“; jetzt übernimmt sie die
+  gemeinsame Version aus `package/metadata.json`.
 - **Sperrbildschirm hält sofort an.** Beim Passwort-Dialog bleibt das Bild direkt stehen statt in
   1,5 Sekunden überzublenden, und läuft beim Ausblenden des Dialogs direkt weiter. Auf dem Desktop
   bleibt das weiche Überblenden nach dem Entsperren.

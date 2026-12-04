@@ -1,6 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 cmake_minimum_required(VERSION 3.20)
-project(afterglide VERSION 1.0 LANGUAGES CXX)
+
+# One version for app and plugin: read from the plugin's metadata.json.
+set(AFTERGLIDE_METADATA "${CMAKE_CURRENT_SOURCE_DIR}/../package/metadata.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${AFTERGLIDE_METADATA}")
+file(READ "${AFTERGLIDE_METADATA}" _metadata)
+string(JSON AFTERGLIDE_VERSION GET "${_metadata}" KPlugin Version)
+
+project(afterglide VERSION ${AFTERGLIDE_VERSION} LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -48,3 +55,5 @@ target_link_libraries(afterglide PRIVATE
     Qt6::Widgets Qt6::DBus Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Multimedia KF6::ConfigCore)
 
 install(TARGETS afterglide DESTINATION bin)
+
+target_compile_definitions(afterglide PRIVATE AFTERGLIDE_VERSION="${PROJECT_VERSION}")

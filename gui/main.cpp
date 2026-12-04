@@ -15,6 +15,7 @@ int main(int argc, char *argv[])
     QApplication app(argc, argv);
     QApplication::setApplicationName(QStringLiteral("afterglide"));
     QApplication::setApplicationDisplayName(QStringLiteral("Afterglide"));
+    QApplication::setApplicationVersion(QStringLiteral(AFTERGLIDE_VERSION));
     QApplication::setDesktopFileName(QStringLiteral("afterglide"));
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("afterglide"), QIcon(QStringLiteral(":/afterglide.svg"))));
     QQuickStyle::setStyle(QStringLiteral("Basic"));
